@@ -14,16 +14,19 @@ typedef struct {
 	int channels;
 } Image;
 
-const char ASCII_CHARS[] = "@#S%?*+;:,.";
+constexpr char ASCII_CHARS[] = "@#S%?*+;:,.";
+constexpr int ASCII_CHARS_COUNT = sizeof(ASCII_CHARS) - 1;
 
 Image* ResizeImage(Image* image, int new_width) {
 	double ratio = (double)image->height / (double)image->width / 1.65;
 	int new_height = (int)((double)new_width * ratio);
 	
-	Image resized_image;
+	Image *resized_image = malloc(sizeof(Image));
+	if (!resized_image) return nullptr;
 	
-	resized_image.image = malloc(new_width * new_height * image->channels);
-	if (!resized_image.image) {
+	resized_image->image = malloc(new_width * new_height * image->channels);
+	if (!resized_image->image) {
+		free(resized_image);
 		return nullptr;
 	}
 	
@@ -38,18 +41,15 @@ Image* ResizeImage(Image* image, int new_width) {
 	
 	stbir_resize_uint8_linear(
 		image->image, image->width, image->height, 0,
-		resized_image.image, new_width, new_height, 0,
+		resized_image->image, new_width, new_height, 0,
 		layout
 	);
 	
-	stbi_image_free(image->image);
-	image->image = nullptr;
+	resized_image->width = new_width;
+	resized_image->height = new_height;
+	resized_image->channels = image->channels;
 	
-	resized_image.width = new_width;
-	resized_image.height = new_height;
-	resized_image.channels = image->channels;
-	
-	return &resized_image;
+	return resized_image;
 }
 
 int Grayify(Image *image, int *luminance_data, int arraySize) {
@@ -60,7 +60,12 @@ int Grayify(Image *image, int *luminance_data, int arraySize) {
 	for (int y = 0; y < image->height; ++y) {
 		for (int x = 0; x < image->width; ++x) {
 			int idx = (y * image->width + x) * image->channels;
-			int L = (int)((double)image->image[idx] * 0.299 + (double)image->image[idx+1] * 0.587 + (double)image->image[idx+2] * 0.114);
+			int L;
+			if (image->channels >= 3) {
+				L = (int)((double)image->image[idx] * 0.299 + (double)image->image[idx+1] * 0.587 + (double)image->image[idx+2] * 0.114);
+			} else {
+				L = image->image[idx];
+			}
 			luminance_data[arr_idx++] = L;
 		}
 	}
@@ -72,58 +77,79 @@ int PixelsToAscii(int *pixels, char* characters, int pixelsSize, int strSize) {
 	if (strSize < pixelsSize) return 1;
 	
 	for (int i = 0; i < pixelsSize; ++i) {
-		int pixel = pixels[i];
-		*characters++ = ASCII_CHARS[pixel / 25];
+		int char_idx = (int)((double)pixels[i] / 256.0 * ASCII_CHARS_COUNT);
+		if (char_idx >= ASCII_CHARS_COUNT) char_idx = ASCII_CHARS_COUNT - 1;
+		*characters++ = ASCII_CHARS[char_idx];
 	}
 	
 	return 0;
 }
 
 int GenerateAscii(Image *image, int new_width) {
-	Image resized_image = ResizeImage(image, new_width);
+	Image *resized_image = ResizeImage(image, new_width);
 	if (resized_image == nullptr) return 1;
-	int grayified_size = resized_image.width * resized_image.height;
-	int *grayified = malloc(grayified_size * sizeof(int));
-	if (!grayified) return 1;
-	if (Grayify(image, grayified, grayified_size) != 0) return 1;
+	int total_pixels = resized_image->width * resized_image->height;
+	int *gray = malloc(total_pixels * sizeof(int));
+	if (!gray) {
+		free(resized_image->image);
+		free(resized_image);
+		return 1;
+	}
+	if (Grayify(resized_image, gray, total_pixels) != 0) return 1;
 	
-	char *new_image_data = malloc(grayified_size + 1);
-	if (!new_image_data) return 1;
+	char *new_image_data = malloc(total_pixels + 1);
+	if (!new_image_data) {
+		free(gray);
+		free(resized_image->image);
+		free(resized_image);
+		return 1;
+	}
 	
-	PixelsToAscii(grayified, new_image_data, grayified_size, grayified_size + 1);
+	PixelsToAscii(gray, new_image_data, total_pixels, total_pixels + 1);
 	
-	char *ascii_image = malloc(grayified_size + resized_image.height + 1);
-	if (!ascii_image) return 1;
+	char *ascii_image = malloc(total_pixels + resized_image->height + 1);
+	if (!ascii_image) {
+		free(gray);
+		free(new_image_data);
+		free(resized_image->image);
+		free(resized_image);
+		return 1;
+	}
 	
 	int idx = 0;
-	for (int i = 0; i < grayified_size; ++i) {
+	for (int i = 0; i < total_pixels; ++i) {
 		ascii_image[idx++] = new_image_data[i];
-		if (idx % width == width - 1) {
+		if ((idx + 1) % resized_image->width == 0) {
 			ascii_image[idx++] = '\n';
 		}
 	}
+	ascii_image[idx] = '\0';
 	
 	printf("%s\n", ascii_image);
 	
+	free(resized_image->image);
+	free(resized_image);
 	free(ascii_image);
 	free(new_image_data);
-	free(grayified);
+	free(gray);
 	return 0;
 }
 
 int main() {
 	int width, height, channels;
 	
-	Image* image;
+	Image image;
 	image.image = stbi_load("image.jpg", &image.width, &image.height, &image.channels, 0);
 	
-	if (!image->image) {
+	if (!image.image) {
 		printf("Cannot load image.\n");
 		return 1;
 	}
 	
-	stbi_image_free(img);
-	img = nullptr;
+	GenerateAscii(&image, 100);
+	
+	stbi_image_free(image.image);
+	image.image = nullptr;
 	
 	return 0;
 }
