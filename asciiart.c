@@ -228,7 +228,7 @@ int main(int argc, char* argv[]) {
 	fseek(fp, 0L, SEEK_END);
 	long buf_size = ftell(fp);
 	rewind(fp);
-	
+	/*
 	buffer = malloc(buf_size);
 	if (!buffer) {
 		exit_code = 1;
@@ -244,10 +244,15 @@ int main(int argc, char* argv[]) {
 	fclose(fp);
 	fp = nullptr;
 	
+	rewind(fp);
+	
+	*/
+	
 	int width, height, channels;
 	
 	Image image;
-	image.image = stbi_load_from_memory(buffer, buf_size, &image.width, &image.height, &image.channels, 0);
+	// image.image = stbi_load_from_memory(buffer, buf_size, &image.width, &image.height, &image.channels, 0);
+	image.image = stbi_load_from_file(fp, &image.width, &image.height, &image.channels, 0);
 	
 	if (!image.image) {
 		printf("Cannot load image: %s\n", stbi_failure_reason());
