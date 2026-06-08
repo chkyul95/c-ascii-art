@@ -128,7 +128,7 @@ int GenerateAscii(Image *image, int new_width) {
 	int idx = 0;
 	for (int i = 0; i < total_pixels; ++i) {
 		ascii_image[idx++] = new_image_data[i];
-		if ((idx + 1) % resized_image->width == 0) {
+		if ((i + 1) % resized_image->width == 0) {
 			ascii_image[idx++] = '\n';
 		}
 	}
