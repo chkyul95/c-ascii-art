@@ -6,6 +6,7 @@
 
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 typedef struct {
 	unsigned char *image;
@@ -136,11 +137,33 @@ cleanup_resized:
 	return error;
 }
 
-int main() {
+int main(int argc, char* argv[]) {
+	char *path;
+	size_t buffer_size = 32768;
+	bool isPathAllocated = false;
+	if (argc == 1) {
+		path = calloc(buffer_size, sizeof(char));
+		if (!path) {
+			printf("Out of Memory: Cannot allocate %zu bytes.\n", buffer_size);
+			return 1;
+		}
+		isPathAllocated = true;
+		
+		printf("Image File Path: ");
+		if (fgets(path, buffer_size, stdin) == nullptr) {
+			printf("Cannot read input.\n");
+			return 1;
+		}
+		
+		path[strcspn(path, "\n")] = '\0';
+	} else if (argc == 2) {
+		path = argv[1];
+	}
+	
 	int width, height, channels;
 	
 	Image image;
-	image.image = stbi_load("image.jpg", &image.width, &image.height, &image.channels, 0);
+	image.image = stbi_load(path, &image.width, &image.height, &image.channels, 0);
 	
 	if (!image.image) {
 		printf("Cannot load image.\n");
@@ -151,6 +174,8 @@ int main() {
 	
 	stbi_image_free(image.image);
 	image.image = nullptr;
+	
+	if (isPathAllocated) free(path);
 	
 	return 0;
 }
