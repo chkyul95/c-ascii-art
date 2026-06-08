@@ -19,6 +19,33 @@ typedef struct {
 constexpr char ASCII_CHARS[] = "@#S%?*+;:,.";
 constexpr int ASCII_CHARS_COUNT = sizeof(ASCII_CHARS) - 1;
 
+FILE* portable_fopen(const char *path, const char *mode) {
+#ifdef _WIN32
+	size_t path_size = strlen(path) + 1;
+	wchar_t *wPath = calloc(path_size, sizeof(wchar_t));
+	if (!wPath) {
+		return nullptr;
+	}
+	mbstowcs(wPath, path, path_size);
+	
+	size_t mode_size = strlen(mode) + 1;
+	wchar_t *wMode = malloc(mode_size * sizeof(wchar_t));
+	
+	if (wMode == nullptr) {
+		free(wPath);
+		return nullptr;
+	}
+	mbstowcs(wMode, mode, mode_size);
+	
+	FILE *fp = _wfopen(wPath, wMode);
+	free(wPath);
+	free(wMode);
+	return fp;
+#else
+	return fopen(path, mode);
+#endif
+}
+
 Image* ResizeImage(Image* image, int new_width) {
 	double ratio = (double)image->height / (double)image->width / 1.65;
 	int new_height = (int)((double)new_width * ratio);
@@ -155,7 +182,6 @@ int main(int argc, char* argv[]) {
 	int exit_code = 0;
 	
 	char *path = nullptr;
-	wchar_t *wPath = nullptr;
 	FILE *fp = nullptr;
 	char *buffer = nullptr;
 	
@@ -191,17 +217,7 @@ int main(int argc, char* argv[]) {
 		return 1;
 	}
 	
-	size_t path_size = strlen(path) + 1;
-	
-	wPath = calloc(path_size, sizeof(wchar_t));
-	if (!wPath) {
-		printf("Out of Memory: Cannot allocate %zu bytes.", path_size * sizeof(wchar_t));
-		exit_code = 1;
-		goto exit;
-	}
-	mbstowcs(wPath, path, path_size);
-	
-	fp = _wfopen(wPath, L"rb");
+	fp = portable_fopen(path, "rb");
 	
 	if (!fp) {
 		exit_code = 1;
@@ -245,11 +261,11 @@ int main(int argc, char* argv[]) {
 	
 exit:
 	if (buffer) free(buffer);
-	if (wPath) free(wPath);
 	if (fp) fclose(fp);
 	if (isPathAllocated) free(path);
-	
-	system("pause");
+
+	printf("Press Enter to continue...");
+	getchar();
 	
 	return exit_code;
 }
