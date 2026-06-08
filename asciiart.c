@@ -95,14 +95,20 @@ int GenerateAscii(Image *image, int new_width) {
 	char *ascii_image = nullptr;
 	
 	resized_image = ResizeImage(image, new_width);
-	if (resized_image == nullptr) return 1;
+	if (resized_image == nullptr) {
+		error = 1;
+		goto cleanup;
+	}
 	int total_pixels = resized_image->width * resized_image->height;
 	gray = malloc(total_pixels * sizeof(int));
 	if (!gray) {
 		error = 1;
 		goto cleanup;
 	}
-	if (Grayify(resized_image, gray, total_pixels) != 0) return 1;
+	if (Grayify(resized_image, gray, total_pixels) != 0) {
+		error = 1;
+		goto cleanup;
+	}
 	
 	new_image_data = malloc(total_pixels + 1);
 	if (!new_image_data) {
