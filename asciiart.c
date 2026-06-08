@@ -160,8 +160,18 @@ int main(int argc, char* argv[]) {
 		}
 		
 		path[strcspn(path, "\n")] = '\0';
+		
+		if (strlen(path) >= buffer_size - 1) {
+			printf("The input is too long.\n");
+			return 1;
+		}
 	} else if (argc == 2) {
 		path = argv[1];
+	} else {
+		printf("Usage:\n");
+		printf("- %s\n", argv[0]);
+		printf("- %s <src_file>\n", argv[0]);
+		return 1;
 	}
 	
 	int width, height, channels;
