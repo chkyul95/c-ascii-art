@@ -53,7 +53,7 @@ Image* ResizeImage(Image* image, int new_width) {
 	Image *resized_image = malloc(sizeof(Image));
 	if (!resized_image) return nullptr;
 	
-	resized_image->image = malloc(new_width * new_height * image->channels);
+	resized_image->image = malloc((size_t)(new_width * new_height * image->channels));
 	if (!resized_image->image) {
 		free(resized_image);
 		return nullptr;
@@ -128,7 +128,7 @@ int GenerateAscii(Image *image, int new_width) {
 		goto cleanup;
 	}
 	int total_pixels = resized_image->width * resized_image->height;
-	gray = malloc(total_pixels * sizeof(int));
+	gray = malloc((size_t)total_pixels * sizeof(int));
 	if (!gray) {
 		error = 1;
 		goto cleanup;
@@ -138,7 +138,7 @@ int GenerateAscii(Image *image, int new_width) {
 		goto cleanup;
 	}
 	
-	new_image_data = malloc(total_pixels + 1);
+	new_image_data = malloc((size_t)total_pixels + 1);
 	if (!new_image_data) {
 		error = 1;
 		goto cleanup;
@@ -146,7 +146,7 @@ int GenerateAscii(Image *image, int new_width) {
 	
 	PixelsToAscii(gray, new_image_data, total_pixels, total_pixels + 1);
 	
-	ascii_image = malloc(total_pixels + resized_image->height + 1);
+	ascii_image = malloc((size_t)total_pixels + (size_t)resized_image->height + 1);
 	if (!ascii_image) {
 		error = 1;
 		goto cleanup;
@@ -197,7 +197,7 @@ int main(int argc, char* argv[]) {
 		isPathAllocated = true;
 		
 		printf("Image File Path: ");
-		if (fgets(path, buffer_size, stdin) == nullptr) {
+		if (fgets(path, (int)buffer_size, stdin) == nullptr) {
 			printf("Cannot read input.\n");
 			goto exit;
 		}
@@ -226,7 +226,7 @@ int main(int argc, char* argv[]) {
 	}
 	
 	fseek(fp, 0L, SEEK_END);
-	long buf_size = ftell(fp);
+	// long buf_size = ftell(fp);
 	rewind(fp);
 	/*
 	buffer = malloc(buf_size);
@@ -247,8 +247,6 @@ int main(int argc, char* argv[]) {
 	rewind(fp);
 	
 	*/
-	
-	int width, height, channels;
 	
 	Image image;
 	// image.image = stbi_load_from_memory(buffer, buf_size, &image.width, &image.height, &image.channels, 0);
