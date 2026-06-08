@@ -89,28 +89,33 @@ int PixelsToAscii(int *pixels, char* characters, int pixelsSize, int strSize) {
 int GenerateAscii(Image *image, int new_width) {
 	int error = 0;
 	
-	Image *resized_image = ResizeImage(image, new_width);
+	Image *resized_image = nullptr;
+	int *gray = nullptr;
+	char *new_image_data = nullptr;
+	char *ascii_image = nullptr;
+	
+	resized_image = ResizeImage(image, new_width);
 	if (resized_image == nullptr) return 1;
 	int total_pixels = resized_image->width * resized_image->height;
-	int *gray = malloc(total_pixels * sizeof(int));
+	gray = malloc(total_pixels * sizeof(int));
 	if (!gray) {
 		error = 1;
-		goto cleanup_resized;
+		goto cleanup;
 	}
 	if (Grayify(resized_image, gray, total_pixels) != 0) return 1;
 	
-	char *new_image_data = malloc(total_pixels + 1);
+	new_image_data = malloc(total_pixels + 1);
 	if (!new_image_data) {
 		error = 1;
-		goto cleanup_gray;
+		goto cleanup;
 	}
 	
 	PixelsToAscii(gray, new_image_data, total_pixels, total_pixels + 1);
 	
-	char *ascii_image = malloc(total_pixels + resized_image->height + 1);
+	ascii_image = malloc(total_pixels + resized_image->height + 1);
 	if (!ascii_image) {
 		error = 1;
-		goto cleanup_new_image;
+		goto cleanup;
 	}
 	
 	int idx = 0;
@@ -124,15 +129,14 @@ int GenerateAscii(Image *image, int new_width) {
 	
 	printf("%s\n", ascii_image);
 	
-cleanup_ascii:
-	free(ascii_image);
-cleanup_new_image:
-	free(new_image_data);
-cleanup_gray:
-	free(gray);
-cleanup_resized:
-	free(resized_image->image);
-	free(resized_image);
+cleanup:
+	if (ascii_image) free(ascii_image);
+	if (new_image_data) free(new_image_data);
+	if (gray) free(gray);
+	if (resized_image) {
+		if (resized_image->image) free(resized_image->image);
+		free(resized_image);
+	}
 	
 	return error;
 }
