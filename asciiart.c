@@ -4,6 +4,7 @@
 #define STB_IMAGE_RESIZE_IMPLEMENTATION
 #include "stb_image_resize2.h"
 
+#include <locale.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -147,29 +148,39 @@ cleanup:
 	return error;
 }
 
+
 int main(int argc, char* argv[]) {
-	char *path;
+	setlocale(LC_ALL, "");
+	
+	int exit_code = 0;
+	
+	char *path = nullptr;
+	wchar_t *wPath = nullptr;
+	FILE *fp = nullptr;
+	char *buffer = nullptr;
+	
 	size_t buffer_size = 32768;
+	
 	bool isPathAllocated = false;
 	if (argc == 1) {
 		path = calloc(buffer_size, sizeof(char));
 		if (!path) {
 			printf("Out of Memory: Cannot allocate %zu bytes.\n", buffer_size);
-			return 1;
+			goto exit;
 		}
 		isPathAllocated = true;
 		
 		printf("Image File Path: ");
 		if (fgets(path, buffer_size, stdin) == nullptr) {
 			printf("Cannot read input.\n");
-			return 1;
+			goto exit;
 		}
 		
-		path[strcspn(path, "\n")] = '\0';
+		path[strcspn(path, "\r\n")] = '\0';
 		
 		if (strlen(path) >= buffer_size - 1) {
 			printf("The input is too long.\n");
-			return 1;
+			goto exit;
 		}
 	} else if (argc == 2) {
 		path = argv[1];
@@ -180,14 +191,51 @@ int main(int argc, char* argv[]) {
 		return 1;
 	}
 	
+	size_t path_size = strlen(path) + 1;
+	
+	wPath = calloc(path_size, sizeof(wchar_t));
+	if (!wPath) {
+		printf("Out of Memory: Cannot allocate %zu bytes.", path_size * sizeof(wchar_t));
+		exit_code = 1;
+		goto exit;
+	}
+	mbstowcs(wPath, path, path_size);
+	
+	fp = _wfopen(wPath, L"rb");
+	
+	if (!fp) {
+		exit_code = 1;
+		printf("Failed to open file.\n");
+		goto exit;
+	}
+	
+	fseek(fp, 0L, SEEK_END);
+	long buf_size = ftell(fp);
+	rewind(fp);
+	
+	buffer = malloc(buf_size);
+	if (!buffer) {
+		exit_code = 1;
+		printf("Out of Memory: Cannot allocate %zu bytes.\n", buf_size);
+		goto exit;
+	}
+	
+	size_t bytes_read = fread(buffer, sizeof(char), buf_size, fp);
+	if (bytes_read != (size_t)buf_size) {
+		printf("Warning: Only read %zu of %ld bytes\n", bytes_read, buf_size);
+	}
+	
+	fclose(fp);
+	fp = nullptr;
+	
 	int width, height, channels;
 	
 	Image image;
-	image.image = stbi_load(path, &image.width, &image.height, &image.channels, 0);
+	image.image = stbi_load_from_memory(buffer, buf_size, &image.width, &image.height, &image.channels, 0);
 	
 	if (!image.image) {
-		printf("Cannot load image.\n");
-		return 1;
+		printf("Cannot load image: %s\n", stbi_failure_reason());
+		goto exit;
 	}
 	
 	GenerateAscii(&image, 100);
@@ -195,7 +243,13 @@ int main(int argc, char* argv[]) {
 	stbi_image_free(image.image);
 	image.image = nullptr;
 	
+exit:
+	if (buffer) free(buffer);
+	if (wPath) free(wPath);
+	if (fp) fclose(fp);
 	if (isPathAllocated) free(path);
 	
-	return 0;
+	system("pause");
+	
+	return exit_code;
 }
