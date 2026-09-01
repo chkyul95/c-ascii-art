@@ -16,7 +16,7 @@ typedef struct {
 	int channels;
 } Image;
 
-constexpr char ASCII_CHARS[] = "@#S%?*+;:,.";
+constexpr char ASCII_CHARS[] = "$@B%8&WM#*oahkbdpqwmZO0QLCJUYXzcvunxrjft/\\|()1{}[]?-_+~<>i!lI;:,\"^`'.";
 constexpr int ASCII_CHARS_COUNT = sizeof(ASCII_CHARS) - 1;
 
 FILE* portable_fopen(const char *path, const char *mode) {
@@ -46,7 +46,7 @@ FILE* portable_fopen(const char *path, const char *mode) {
 #endif
 }
 
-Image* ResizeImage(Image* image, int new_width) {
+Image* ResizeImage(const Image* image, int new_width) {
 	double ratio = (double)image->height / (double)image->width / 1.65;
 	int new_height = (int)((double)new_width * ratio);
 	
@@ -102,7 +102,7 @@ int Grayify(Image *image, int *luminance_data, int arraySize) {
 	return 0;
 }
 
-int PixelsToAscii(int *pixels, char* characters, int pixelsSize, int strSize) {
+int PixelsToAscii(const int *pixels, char* characters, int pixelsSize, int strSize) {
 	if (strSize < pixelsSize) return 1;
 	
 	for (int i = 0; i < pixelsSize; ++i) {
@@ -114,7 +114,7 @@ int PixelsToAscii(int *pixels, char* characters, int pixelsSize, int strSize) {
 	return 0;
 }
 
-int GenerateAscii(Image *image, int new_width) {
+int GenerateAscii(const Image *image, int new_width) {
 	int error = 0;
 	
 	Image *resized_image = nullptr;
@@ -257,7 +257,7 @@ int main(int argc, char* argv[]) {
 		goto exit;
 	}
 	
-	GenerateAscii(&image, 100);
+	GenerateAscii(&image, 140);
 	
 	stbi_image_free(image.image);
 	image.image = nullptr;
